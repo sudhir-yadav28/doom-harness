@@ -1,0 +1,109 @@
+"""THINK layer: the LLM proposes, it never executes.
+
+Two policies, same model, same game seed:
+  RawAgent      - screenshot in, button out. What most "LLM plays a game" demos do.
+  HarnessAgent  - structured observation + memory in, JSON intent out, then the GATE.
+"""
+from __future__ import annotations
+
+import base64
+import io
+import json
+import os
+import re
+import time
+
+from anthropic import Anthropic
+from PIL import Image
+
+from .env import Obs
+
+def _load_dotenv():
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
+    if os.path.exists(path):
+        for line in open(path):
+            if "=" in line and not line.strip().startswith("#"):
+                k, v = line.strip().split("=", 1)
+                os.environ[k.strip()] = v.strip().strip("'\"")
+
+
+_load_dotenv()
+MODEL = os.environ.get("DOOM_MODEL", "claude-haiku-5-5")
+_client = Anthropic()
+
+
+def _call(system: str, content, max_tokens: int = 200) -> tuple[str, float]:
+    t0 = time.time()
+    for attempt in range(3):
+        try:
+            r = _client.messages.create(model=MODEL, max_tokens=max_tokens, system=system,
+                                        messages=[{"role": "user", "content": content}])
+            return "".join(b.text for b in r.content if b.type == "text"), time.time() - t0
+        except Exception as e:  # rate limits / transient errors
+            if attempt == 2:
+                return f'{{"error": "{type(e).__name__}"}}', time.time() - t0
+            time.sleep(1.5 * (attempt + 1))
+    return "", time.time() - t0
+
+
+def _json(text: str) -> dict | None:
+    m = re.search(r"\{.*\}", text, re.S)
+    if not m:
+        return None
+    try:
+        return json.loads(m.group(0))
+    except json.JSONDecodeError:
+        return None
+
+
+def _png_b64(frame) -> str:
+    im = Image.fromarray(frame).resize((320, 240))
+    buf = io.BytesIO()
+    im.save(buf, format="PNG")
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+RAW_SYSTEM = """You are playing DOOM. You are in the center of a room; monsters approach from all sides.
+Each turn, look at the screenshot and pick ONE button: TURN_LEFT, TURN_RIGHT or ATTACK.
+Reply with JSON only: {"button": "...", "reason": "<8 words"}"""
+
+
+class RawAgent:
+    name = "raw"
+
+    def decide(self, obs: Obs, memory: list[str]) -> dict:
+        text, dt = _call(RAW_SYSTEM, [
+            {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": _png_b64(obs.frame)}},
+            {"type": "text", "text": f"Health {obs.health:.0f}. Ammo {obs.ammo:.0f}. Your move."}])
+        j = _json(text) or {}
+        return {"raw_text": text, "latency": dt, "proposal": j}
+
+
+HARNESS_SYSTEM = """You are the tactical brain of a DOOM agent. A harness handles perception and aiming for you.
+You get a structured, verified list of visible enemies (id, angle off your crosshair in degrees, distance)
+and a log of what happened after your last decisions. Monsters come from all sides; you have limited ammo.
+
+Return JSON only, one of:
+  {"intent": "attack", "target": <enemy id>, "reason": "<10 words"}
+  {"intent": "scan", "direction": "left"|"right", "reason": "<10 words"}
+Rules: prioritise the closest threat. Never waste ammo on nothing. If nobody is visible, scan."""
+
+
+class HarnessAgent:
+    name = "harness"
+
+    def decide(self, obs: Obs, memory: list[str]) -> dict:
+        lines = [f"HEALTH {obs.health:.0f} | AMMO {obs.ammo:.0f} | KILLS {obs.kills}"]
+        if obs.enemies:
+            lines.append("VISIBLE ENEMIES (verified by harness):")
+            for e in obs.enemies:
+                side = "left" if e.angle < 0 else "right"
+                lines.append(f"  id={e.id} {e.name} {abs(e.angle):.0f}deg {side}, {e.distance}")
+        else:
+            lines.append("VISIBLE ENEMIES: none")
+        if memory:
+            lines.append("RECENT OUTCOMES:")
+            lines += [f"  {m}" for m in memory[-5:]]
+        text, dt = _call(HARNESS_SYSTEM, "\n".join(lines))
+        j = _json(text) or {}
+        return {"raw_text": text, "latency": dt, "proposal": j, "prompt": "\n".join(lines)}

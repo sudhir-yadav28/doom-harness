@@ -1,0 +1,9 @@
+.venv/
+.env
+__pycache__/
+*.tmp.mp4
+video/_work/
+node_modules/
+video/out/
+video/public/
+runs/*/episode.mp4.tmp.mp4
