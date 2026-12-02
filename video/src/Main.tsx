@@ -88,13 +88,13 @@ const Arch: React.FC = () => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const active = Math.floor(f / 22) % 5;
-  const lines = [
+  const lines = (T.results.example as [string, string][] | undefined) ?? [
     ["LLM>  {intent: attack, target: 9}", CYAN],
     ["VETO  hallucination: enemy #9 is not on screen", RED],
     ["PATCH retarget #3 (closest, 12° left)", AMBER],
     ["ACT   AIM -12° -> FIRE #3", "#fff"],
     ["OUT   fired 1 -> KILL", GREEN],
-  ] as const;
+  ];
   return (
     <AbsoluteFill style={{ background: BG, padding: 80, fontFamily: FONT }}>
       <Pop><div style={{ color: "#fff", fontSize: 64, fontWeight: 900 }}>The model proposes. <span style={{ color: AMBER }}>The harness decides.</span></div></Pop>
