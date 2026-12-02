@@ -6,6 +6,7 @@ so LLM latency never costs the agent a frame.
 from __future__ import annotations
 
 import os
+import time
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -47,10 +48,11 @@ class Obs:
 
 
 class DoomEnv:
-    def __init__(self, scenario: str = "defend_the_center", seed: int = 7, raw_buttons: bool = False):
+    def __init__(self, scenario: str = "defend_the_center", seed: int = 7, raw_buttons: bool = False, live: bool = False):
         g = vzd.DoomGame()
         g.load_config(os.path.join(vzd.scenarios_path, f"{scenario}.cfg"))
-        g.set_window_visible(False)
+        g.set_window_visible(live)
+        self.live = live
         g.set_screen_resolution(vzd.ScreenResolution.RES_640X480)
         g.set_screen_format(vzd.ScreenFormat.RGB24)
         g.set_labels_buffer_enabled(True)
@@ -108,6 +110,8 @@ class DoomEnv:
             # apply the exact turn only on the first tic
             a = action if i == 0 else [action[0], action[1], action[2], 0.0]
             total += self.g.make_action(a, 1)
+            if self.live:
+                time.sleep(1 / 35)  # real game speed so humans can watch
             if on_frame and not self.done:
                 on_frame(self.observe())
         return total

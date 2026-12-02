@@ -1,6 +1,6 @@
 import React from "react";
 import {
-  AbsoluteFill, Audio, Img, interpolate, OffthreadVideo, Sequence, spring, staticFile,
+  AbsoluteFill, Audio, Img, interpolate, Loop, OffthreadVideo, Sequence, spring, staticFile,
   useCurrentFrame, useVideoConfig,
 } from "remotion";
 import timeline from "../public/timeline.json";
@@ -60,18 +60,47 @@ const Hook: React.FC = () => {
   );
 };
 
-const Clip: React.FC<{ src: string; tag: string; tagColor: string; startFrom?: number; badge?: string }> = ({ src, tag, tagColor, startFrom = 0, badge }) => {
+const Clip: React.FC<{ src: string; tag: string; tagColor: string; startFrom?: number; badge?: string; len: number }> = ({ src, tag, tagColor, startFrom = 0, badge, len }) => {
   const f = useCurrentFrame();
   const z = interpolate(f, [0, 400], [1.0, 1.06], { extrapolateRight: "clamp" });
   return (
     <AbsoluteFill style={{ background: BG }}>
       <AbsoluteFill style={{ transform: `scale(${z})` }}>
-        <OffthreadVideo src={staticFile(src)} muted startFrom={startFrom} style={{ width: "100%", height: "100%" }} />
+        <Loop durationInFrames={Math.max(30, len - startFrom - 2)}>
+          <OffthreadVideo src={staticFile(src)} muted startFrom={startFrom} style={{ width: "100%", height: "100%" }} />
+        </Loop>
       </AbsoluteFill>
       <div style={{ position: "absolute", top: 36, left: 40, padding: "10px 22px", background: tagColor, color: "#000",
         fontFamily: FONT, fontWeight: 900, fontSize: 30, letterSpacing: 1 }}>{tag}</div>
       {badge && <div style={{ position: "absolute", top: 40, right: 50, fontFamily: MONO, color: "#ddd", fontSize: 24,
         background: "rgba(0,0,0,.6)", padding: "8px 16px" }}>{badge}</div>}
+    </AbsoluteFill>
+  );
+};
+
+const WHY = [
+  ["01", "It sees pixels, not state.", "so it guesses where enemies are", CYAN],
+  ["02", "Nothing checks its actions.", "so hallucinations become button presses", AMBER],
+  ["03", "It forgets what just happened.", "so it repeats the same mistake", RED],
+] as const;
+
+const Why: React.FC = () => {
+  const { durationInFrames } = useVideoConfig();
+  return (
+    <AbsoluteFill style={{ background: BG, padding: "90px 130px", fontFamily: FONT }}>
+      <Pop><div style={{ color: "#777", fontFamily: MONO, fontSize: 30 }}>WHY GAME AGENTS FAIL</div></Pop>
+      <Pop delay={6}><div style={{ color: "#fff", fontSize: 72, fontWeight: 900, marginTop: 10 }}>It's not intelligence. It's the harness.</div></Pop>
+      <div style={{ marginTop: 60 }}>
+        {WHY.map(([n, h, d, c], i) => (
+          <Pop key={n} delay={60 + i * 85} style={{ display: "flex", alignItems: "baseline", gap: 40, marginBottom: 40 }}>
+            <div style={{ color: c, fontSize: 90, fontWeight: 900, width: 150 }}>{n}</div>
+            <div>
+              <div style={{ color: "#fff", fontSize: 60, fontWeight: 800 }}>{h}</div>
+              <div style={{ color: "#888", fontSize: 32, fontFamily: MONO, marginTop: 6 }}>{d}</div>
+            </div>
+          </Pop>
+        ))}
+      </div>
     </AbsoluteFill>
   );
 };
@@ -179,9 +208,10 @@ const Captions: React.FC<{ seg: Seg }> = ({ seg }) => {
 
 const SCENES: Record<string, React.FC> = {
   hook: Hook,
-  problem: () => <Clip src="raw.mp4" tag="RAW LLM: SCREENSHOT → BUTTON" tagColor={RED} startFrom={30} badge="no harness" />,
+  problem: () => <Clip src="raw.mp4" tag="RAW LLM: SCREENSHOT → BUTTON" tagColor={RED} startFrom={30} badge="no harness" len={T.results.raw_frames} />,
+  why: Why,
   arch: Arch,
-  demo: () => <Clip src="harness.mp4" tag="LLM + DOOM HARNESS" tagColor={GREEN} startFrom={20} badge="live run · game clock pauses while the model thinks" />,
+  demo: () => <Clip src="harness.mp4" tag="LLM + DOOM HARNESS" tagColor={GREEN} startFrom={20} badge="live run · game clock pauses while the model thinks" len={T.results.harness_frames} />,
   results: Results,
   outro: Outro,
 };

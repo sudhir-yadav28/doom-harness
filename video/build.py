@@ -84,19 +84,27 @@ def main():
             break
     R, H = results["raw"], results["harness"]
     script = [
-        ("hook", "Everyone is building AI that plays games. Almost all of them fail the same way."),
-        ("problem", "Give a model a screenshot and three buttons, and this happens. It fires at walls, "
-                    "turns blind, and wastes ammo. The model is not dumb. The harness is missing."),
-        ("arch", "So we built the harness. It observes the true game state. The model proposes a plan as JSON. "
-                 "Then a gate checks every proposal: hallucinated targets, wasted shots, the wrong threat. "
-                 "Vetoed, patched, and compiled into pixel exact aim. Every outcome is tracked and fed back as memory."),
-        ("demo", "This is an open model playing Doom through the harness. Green brackets are verified enemies. "
-                 "Red lines are the harness catching the model's mistakes before they cost a life. "
-                 "The game clock pauses while the model thinks, so latency never kills you."),
-        ("results", f"Same model, same map, same seed. Raw: {R['kills']} kills at {R['accuracy_pct']} percent accuracy. "
-                    f"With the harness: {H['kills']} kills at {H['accuracy_pct']} percent, "
-                    f"and {H['vetoes']} mistakes caught before they happened."),
-        ("outro", "The model proposes. The harness decides. Doom Harness. Open source."),
+        ("hook", "This is an AI playing Doom. Live, real model calls, nothing scripted. "
+                 "But the interesting part is not the AI. It is the harness around it."),
+        ("problem", "Here is the same model with no harness. Just a screenshot in, and a button out. "
+                    "It turns blind, it fires at walls, and it burns ammo on nothing. "
+                    "This is how most AI game agents are built today."),
+        ("why", "We dug into why this happens, and it is not intelligence. "
+                "First, the model sees pixels, not state, so it guesses where enemies are. "
+                "Second, nothing checks its actions before they run. "
+                "Third, it forgets what just happened, so it repeats its mistakes. "
+                "Every team building game agents, robots, or computer use agents hits these same three walls."),
+        ("arch", "So we built Doom Harness, a five stage loop. Observe reads the true game state: every enemy, its angle, its distance. "
+                 "Think: the model proposes an intent as JSON. It never touches the controls. "
+                 "Gate: the harness checks every proposal, and vetoes hallucinated targets, shots at nothing, and the wrong threat. "
+                 "Act compiles the intent into pixel exact aim. And Track logs every outcome and feeds it back as memory."),
+        ("demo", "Now watch it play. Green brackets are enemies the harness has verified. "
+                 "Every line on the right is the model's proposal, the gate's verdict, and the real outcome. "
+                 "The game clock freezes while the model thinks, so latency never costs a life."),
+        ("results", f"Same model, same map, same seed. Without the harness: {R['kills']} kills, {R['accuracy_pct']} percent accuracy. "
+                    f"With the harness: {H['kills']} kills at {H['accuracy_pct']} percent accuracy, "
+                    f"and every single decision checked before it ran."),
+        ("outro", "The model proposes. The harness decides. Doom Harness. It is open source, link below."),
     ]
     segs, start = [], 0
     for sid, text in script:
@@ -124,7 +132,7 @@ def main():
         if aiff.endswith(".aiff"):
             os.remove(aiff)
         d = int((dur(wav) + 0.7) * FPS)
-        if sid in ("problem", "demo"):
+        if sid in ("problem", "demo", "hook"):
             d = max(d, 12 * FPS)
         segs.append(dict(id=sid, start=start, dur=d, text=text, captions=captions(text, d - 15)))
         start += d
@@ -137,6 +145,8 @@ def main():
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"aevalsrc='{expr}':s=48000:d={secs}",
                     "-af", "lowpass=f=1800,afade=t=in:d=1,afade=t=out:st=" + str(secs - 2) + ":d=2",
                     os.path.join(PUB, "music.wav")], check=True)
+    results["raw_frames"] = int(dur(os.path.join(PUB, "raw.mp4")) * FPS)
+    results["harness_frames"] = int(dur(os.path.join(PUB, "harness.mp4")) * FPS)
     json.dump(dict(fps=FPS, total=total, segments=segs, results=results), open(os.path.join(PUB, "timeline.json"), "w"), indent=1)
     print(f"timeline: {total / FPS:.1f}s")
 

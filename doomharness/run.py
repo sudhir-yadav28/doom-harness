@@ -93,10 +93,10 @@ class Recorder:
         os.remove(self.tmp)
 
 
-def run(mode: str, seed: int, max_decisions: int, out_root: str = "runs") -> dict:
+def run(mode: str, seed: int, max_decisions: int, out_root: str = "runs", live: bool = False) -> dict:
     out = os.path.join(out_root, f"{mode}_s{seed}")
     os.makedirs(out, exist_ok=True)
-    env = DoomEnv(seed=seed)
+    env = DoomEnv(seed=seed, live=live)
     agent = HarnessAgent() if mode == "harness" else RawAgent()
     rec = Recorder(os.path.join(out, "episode.mp4"), mode)
     obs = env.reset()
@@ -189,5 +189,6 @@ if __name__ == "__main__":
     ap.add_argument("--mode", choices=["harness", "raw"], default="harness")
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--max-decisions", type=int, default=600)
+    ap.add_argument("--live", action="store_true", help="open a DOOM window and watch it play")
     a = ap.parse_args()
-    run(a.mode, a.seed, a.max_decisions)
+    run(a.mode, a.seed, a.max_decisions, live=a.live)

@@ -1,0 +1,18 @@
+{
+  "mode": "raw",
+  "seed": 1,
+  "model": "qwen/qwen3.8-27b",
+  "cached_llm": false,
+  "decisions": 12,
+  "died": false,
+  "kills": 1,
+  "shots": 3,
+  "accuracy": 0.333,
+  "final_health": 100,
+  "ammo_left": 23,
+  "llm_errors": 2,
+  "vetoes": null,
+  "patches": null,
+  "mean_llm_latency_s": 29.541,
+  "wall_s": 355.9
+}

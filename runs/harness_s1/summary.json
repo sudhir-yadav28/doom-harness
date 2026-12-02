@@ -1,0 +1,18 @@
+{
+  "mode": "harness",
+  "seed": 1,
+  "model": "qwen/qwen3.8-27b",
+  "cached_llm": false,
+  "decisions": 80,
+  "died": false,
+  "kills": 7,
+  "shots": 7,
+  "accuracy": 1.0,
+  "final_health": 100,
+  "ammo_left": 19,
+  "llm_errors": 0,
+  "vetoes": 0,
+  "patches": 1,
+  "mean_llm_latency_s": 1.945,
+  "wall_s": 161.5
+}

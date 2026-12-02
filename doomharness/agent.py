@@ -61,7 +61,7 @@ def _json(text: str) -> dict | None:
 
 
 def _png_b64(frame) -> str:
-    im = Image.fromarray(frame).resize((320, 240))
+    im = Image.fromarray(frame).resize((192, 144))
     buf = io.BytesIO()
     im.save(buf, format="PNG")
     return base64.b64encode(buf.getvalue()).decode()
