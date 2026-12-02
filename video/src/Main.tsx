@@ -48,7 +48,7 @@ const Hook: React.FC = () => {
         <OffthreadVideo src={staticFile("harness.mp4")} muted startFrom={60} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       </AbsoluteFill>
       <AbsoluteFill style={{ background: "radial-gradient(circle, transparent 20%, #000 85%)" }} />
-      <Pop><Glitch text="CLAUDE" size={210} /></Pop>
+      <Pop><Glitch text="AN LLM" size={210} /></Pop>
       <Pop delay={10}><Glitch text="PLAYS DOOM." size={210} color={RED} /></Pop>
       <Pop delay={28} style={{ marginTop: 30, fontFamily: MONO, fontSize: 34, color: "#aaa" }}>
         and a harness that catches every mistake it makes
@@ -78,7 +78,7 @@ const Clip: React.FC<{ src: string; tag: string; tagColor: string; startFrom?: n
 
 const STAGES = [
   { k: "OBSERVE", c: CYAN, d: "reads true game state:\nenemies, angles, distance" },
-  { k: "THINK", c: "#c58bff", d: "Claude proposes an\nintent as JSON" },
+  { k: "THINK", c: "#c58bff", d: "the LLM proposes an\nintent as JSON" },
   { k: "GATE", c: AMBER, d: "vetoes hallucinations,\nwasted ammo, bad targets" },
   { k: "ACT", c: GREEN, d: "compiles intent to\nexact aim + trigger" },
   { k: "TRACK", c: RED, d: "logs outcome, feeds\nmemory back" },
@@ -181,7 +181,7 @@ const SCENES: Record<string, React.FC> = {
   hook: Hook,
   problem: () => <Clip src="raw.mp4" tag="RAW LLM: SCREENSHOT → BUTTON" tagColor={RED} startFrom={30} badge="no harness" />,
   arch: Arch,
-  demo: () => <Clip src="harness.mp4" tag="CLAUDE + DOOM HARNESS" tagColor={GREEN} startFrom={20} badge="live run · game clock pauses while Claude thinks" />,
+  demo: () => <Clip src="harness.mp4" tag="LLM + DOOM HARNESS" tagColor={GREEN} startFrom={20} badge="live run · game clock pauses while the model thinks" />,
   results: Results,
   outro: Outro,
 };

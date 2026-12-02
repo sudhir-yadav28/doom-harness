@@ -53,7 +53,7 @@ def main():
     ap.add_argument("--voice", default="Daniel")
     ap.add_argument("--rate", default="178")
     ap.add_argument("--eleven-voice", default="pNInz6obpgDQGcFmaJgB")
-    ap.add_argument("--repo", default="github.com/<you>/doom-harness")
+    ap.add_argument("--repo", default="github.com/sudhir-yadav28/doom-harness")
     a = ap.parse_args()
     os.makedirs(PUB, exist_ok=True)
     raw = json.load(open(os.path.join(a.raw, "summary.json")))
@@ -87,12 +87,12 @@ def main():
         ("hook", "Everyone is building AI that plays games. Almost all of them fail the same way."),
         ("problem", "Give a model a screenshot and three buttons, and this happens. It fires at walls, "
                     "turns blind, and wastes ammo. The model is not dumb. The harness is missing."),
-        ("arch", "So we built the harness. It observes the true game state. Claude proposes a plan as JSON. "
+        ("arch", "So we built the harness. It observes the true game state. The model proposes a plan as JSON. "
                  "Then a gate checks every proposal: hallucinated targets, wasted shots, the wrong threat. "
                  "Vetoed, patched, and compiled into pixel exact aim. Every outcome is tracked and fed back as memory."),
-        ("demo", "This is Claude playing Doom through the harness. Green brackets are verified enemies. "
+        ("demo", "This is an open model playing Doom through the harness. Green brackets are verified enemies. "
                  "Red lines are the harness catching the model's mistakes before they cost a life. "
-                 "The game clock pauses while Claude thinks, so latency never kills you."),
+                 "The game clock pauses while the model thinks, so latency never kills you."),
         ("results", f"Same model, same map, same seed. Raw: {R['kills']} kills at {R['accuracy_pct']} percent accuracy. "
                     f"With the harness: {H['kills']} kills at {H['accuracy_pct']} percent, "
                     f"and {H['vetoes']} mistakes caught before they happened."),

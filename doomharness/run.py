@@ -108,6 +108,7 @@ def run(mode: str, seed: int, max_decisions: int, out_root: str = "runs") -> dic
     steps = open(os.path.join(out, "steps.jsonl"), "w")
     scan_dir = "right"
     lat = []
+    llm_errors = 0
     t_start = time.time()
     for i in range(max_decisions):
         if env.done:
@@ -115,6 +116,7 @@ def run(mode: str, seed: int, max_decisions: int, out_root: str = "runs") -> dic
         rec.frame(obs)
         d = agent.decide(obs, memory)
         lat.append(d["latency"])
+        llm_errors += '"error"' in d["raw_text"]
         prop = d["proposal"]
         plan = gate(prop, obs, scan_dir) if mode == "harness" else raw_plan(prop)
         rec.target = plan.target
@@ -173,7 +175,7 @@ def run(mode: str, seed: int, max_decisions: int, out_root: str = "runs") -> dic
                    kills=stats["kills"], shots=stats["shots"],
                    accuracy=round(stats["kills"] / stats["shots"], 3) if stats["shots"] else None,
                    final_health=stats["health"], ammo_left=stats["ammo"],
-                   vetoes=stats.get("vetoes"), patches=stats.get("patches"),
+                   llm_errors=llm_errors, vetoes=stats.get("vetoes"), patches=stats.get("patches"),
                    mean_llm_latency_s=round(float(np.mean(lat)), 3) if lat else None,
                    wall_s=round(time.time() - t_start, 1))
     json.dump(summary, open(os.path.join(out, "summary.json"), "w"), indent=2)
@@ -186,6 +188,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=["harness", "raw"], default="harness")
     ap.add_argument("--seed", type=int, default=7)
-    ap.add_argument("--max-decisions", type=int, default=90)
+    ap.add_argument("--max-decisions", type=int, default=600)
     a = ap.parse_args()
     run(a.mode, a.seed, a.max_decisions)

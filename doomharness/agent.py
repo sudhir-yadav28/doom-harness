@@ -13,7 +13,7 @@ import os
 import re
 import time
 
-from anthropic import Anthropic
+from openai import OpenAI
 from PIL import Image
 
 from .env import Obs
@@ -28,21 +28,25 @@ def _load_dotenv():
 
 
 _load_dotenv()
-MODEL = os.environ.get("DOOM_MODEL", "claude-haiku-5-5")
-_client = Anthropic()
+# Groq (OpenAI-compatible). Qwen 3.8 is multimodal, so the raw screenshot baseline
+# and the harness agent use the exact same model.
+MODEL = os.environ.get("DOOM_MODEL", "qwen/qwen3.8-27b")
+_client = OpenAI(base_url="https://api.groq.com/openai/v1", api_key=os.environ.get("GROQ_API_KEY"))
 
 
-def _call(system: str, content, max_tokens: int = 200) -> tuple[str, float]:
+def _call(system: str, content, max_tokens: int = 100) -> tuple[str, float]:
     t0 = time.time()
-    for attempt in range(3):
+    for attempt in range(8):
         try:
-            r = _client.messages.create(model=MODEL, max_tokens=max_tokens, system=system,
-                                        messages=[{"role": "user", "content": content}])
-            return "".join(b.text for b in r.content if b.type == "text"), time.time() - t0
+            r = _client.chat.completions.create(model=MODEL, max_tokens=max_tokens, temperature=0.3,
+                                                messages=[{"role": "system", "content": system},
+                                                          {"role": "user", "content": content}])
+            text = r.choices[0].message.content or ""
+            return re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip(), time.time() - t0
         except Exception as e:  # rate limits / transient errors
-            if attempt == 2:
+            if attempt == 7:
                 return f'{{"error": "{type(e).__name__}"}}', time.time() - t0
-            time.sleep(1.5 * (attempt + 1))
+            time.sleep(min(20, 1.5 * 2 ** attempt))
     return "", time.time() - t0
 
 
@@ -73,7 +77,7 @@ class RawAgent:
 
     def decide(self, obs: Obs, memory: list[str]) -> dict:
         text, dt = _call(RAW_SYSTEM, [
-            {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": _png_b64(obs.frame)}},
+            {"type": "image_url", "image_url": {"url": "data:image/png;base64," + _png_b64(obs.frame)}},
             {"type": "text", "text": f"Health {obs.health:.0f}. Ammo {obs.ammo:.0f}. Your move."}])
         j = _json(text) or {}
         return {"raw_text": text, "latency": dt, "proposal": j}
