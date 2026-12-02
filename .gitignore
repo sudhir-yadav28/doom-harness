@@ -7,3 +7,4 @@ node_modules/
 video/out/
 video/public/
 runs/*/episode.mp4.tmp.mp4
+_vizdoom.ini
